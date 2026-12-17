@@ -1,0 +1,67 @@
+{
+  "services": {
+    "document-intelligence": {
+      "python_executable": "F:\\fun\\bajaj\\P1\\P1_Project\\.venv\\Scripts\\python.exe",
+      "working_directory": "F:\\fun\\bajaj\\P1\\P1_Project",
+      "module": "service_wrappers.p1_document_wrapper:app",
+      "host": "127.0.0.1",
+      "port": 8011,
+      "health_path": "/health",
+      "startup_timeout_seconds": 15.0,
+      "poll_interval_seconds": 0.25,
+      "stop_timeout_seconds": 5.0,
+      "env": {
+        "PYTHONPATH": "F:\\fun\\bajaj\\P5\\P5_Project",
+        "P1_PROJECT_DIR": "F:\\fun\\bajaj\\P1\\P1_Project"
+      }
+    },
+    "risk-ai": {
+      "python_executable": "F:\\fun\\bajaj\\P2\\P2_Project\\.venv\\Scripts\\python.exe",
+      "working_directory": "F:\\fun\\bajaj\\P2\\P2_Project",
+      "module": "service_wrappers.p2_risk_wrapper:app",
+      "host": "127.0.0.1",
+      "port": 8012,
+      "health_path": "/health",
+      "startup_timeout_seconds": 15.0,
+      "poll_interval_seconds": 0.25,
+      "stop_timeout_seconds": 5.0,
+      "env": {
+        "PYTHONPATH": "F:\\fun\\bajaj\\P5\\P5_Project",
+        "P2_PROJECT_DIR": "F:\\fun\\bajaj\\P2\\P2_Project"
+      }
+    },
+    "voice-ai": {
+      "python_executable": "F:\\fun\\bajaj\\P3\\P3_Project\\multilingual-voice-assistant\\venv\\Scripts\\python.exe",
+      "working_directory": "F:\\fun\\bajaj\\P3\\P3_Project\\multilingual-voice-assistant",
+      "module": "service_wrappers.p3_voice_wrapper:app",
+      "host": "127.0.0.1",
+      "port": 8013,
+      "health_path": "/health",
+      "startup_timeout_seconds": 60.0,
+      "poll_interval_seconds": 0.5,
+      "stop_timeout_seconds": 8.0,
+      "env": {
+        "PYTHONPATH": "F:\\fun\\bajaj\\P5\\P5_Project",
+        "P3_PROJECT_DIR": "F:\\fun\\bajaj\\P3\\P3_Project\\multilingual-voice-assistant",
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1"
+      }
+    },
+    "agentic-workflow": {
+      "python_executable": "F:\\fun\\bajaj\\P4\\P4_Project\\.venv\\Scripts\\python.exe",
+      "working_directory": "F:\\fun\\bajaj\\P4\\P4_Project",
+      "module": "service_wrappers.p4_agentic_wrapper:app",
+      "host": "127.0.0.1",
+      "port": 8014,
+      "health_path": "/health",
+      "startup_timeout_seconds": 20.0,
+      "poll_interval_seconds": 0.25,
+      "stop_timeout_seconds": 5.0,
+      "env": {
+        "PYTHONPATH": "F:\\fun\\bajaj\\P5\\P5_Project",
+        "P4_PROJECT_DIR": "F:\\fun\\bajaj\\P4\\P4_Project",
+        "P4_ENABLE_LLM": "0"
+      }
+    }
+  }
+}
