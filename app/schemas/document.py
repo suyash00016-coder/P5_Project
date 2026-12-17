@@ -11,8 +11,14 @@ DocumentType = Literal[
     "synthetic_payslip",
     "synthetic_id",
 ]
-AllowedContentType = Literal["text/plain", "application/json", "application/pdf"]
-ALLOWED_FILE_EXTENSIONS = {".txt", ".json", ".pdf"}
+AllowedContentType = Literal[
+    "text/plain",
+    "application/json",
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+]
+ALLOWED_FILE_EXTENSIONS = {".txt", ".json", ".pdf", ".png", ".jpg", ".jpeg"}
 
 
 class DocumentExtractRequest(BaseModel):

@@ -2,11 +2,13 @@
 
 > **Educational Synthetic-Data Prototype:** This project is an educational AI platform integration prototype using synthetic data and simulated workflows. It is not a banking platform, does not connect to any real financial institution, and must never be used with real customer or financial data.
 
-## Current Milestone: Phase 6C — Operational Readiness & Verified Real/Mock Service Switching
+## Current Milestone: Phase 8 — Final Testing, Hardening & Operational Readiness
 
-Phase 6C completes operational readiness for the Enterprise FinAI Integration Platform by adding authenticated, PostgreSQL-persisted `mock`/`real` service mode selection (`PATCH /api/v1/services/{service_name}/mode`), a documented single-worker Windows startup workflow, selective on-demand real wrapper startup (`service_wrappers/`, ports `8011`–`8014`), preserved `mock` execution (`mock_services/`, ports `8001`–`8004`), and documented graceful shutdown procedures.
+Project 5 (Enterprise FinAI Integration Platform) integrates Projects 1–4 behind versioned FastAPI contracts, HTTPX adapters, PostgreSQL persistence (`finai_platform` / `finai_platform_test`), Argon2id + JWT authentication with 3-role RBAC (`admin`, `operator`, `viewer`), bounded workflow orchestration with Human Review, on-demand Windows process lifecycle management (`service_wrappers/`, ports `8011`–`8014`), hardened multipart document upload (`POST /api/v1/documents/upload`), and a Streamlit web assistant (`ui/`).
 
-*(Containerization/Docker and any bot interface belong to later phases.)*
+*(Educational synthetic-data prototype only — not a banking platform, does not issue real loan decisions, and must never process real customer financial records.)*
+
+See also: [DEMONSTRATION_GUIDE.md](DEMONSTRATION_GUIDE.md) and [PHASE_8_FINAL_REPORT.md](PHASE_8_FINAL_REPORT.md).
 
 ## Workflow Architecture & Execution Lifecycle
 
@@ -129,3 +131,36 @@ Automated unit, contract, and PostgreSQL integration tests execute exclusively a
 ```powershell
 pytest -v
 ```
+
+## Phase 7: Starting the Streamlit Web Interface
+
+1. Ensure the Project 5 FastAPI backend is running in Terminal 1 (`F:\fun\bajaj\P5\P5_Project`):
+
+```powershell
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+2. In Terminal 2 (`F:\fun\bajaj\P5\P5_Project`), start the Streamlit FinAI Assistant interface:
+
+```powershell
+python -m streamlit run ui/app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+3. Optional environment variables:
+   - `FINAI_API_BASE_URL` (default: `http://127.0.0.1:8000`)
+   - `FINAI_UI_TIMEOUT_SECONDS` (default: `65.0`)
+   - `DOCUMENT_UPLOAD_MAX_BYTES` (default: `5242880` = 5 MiB; configurable up to 20 MiB via `.env`)
+
+### Hardened Document Upload
+
+- **Multipart Endpoint (`POST /api/v1/documents/upload`):** Streams `.pdf`, `.png`, `.jpg`, `.jpeg`, `.txt`, and `.json` files through a temporary file bounded by `DOCUMENT_UPLOAD_MAX_BYTES`, verifies file magic bytes / UTF-8 / JSON syntax, blocks path traversal filenames and empty/oversized files (`413 UPLOAD_TOO_LARGE`, `422 INVALID_DOCUMENT_CONTENT`), never logs raw content, and deletes temporary files cleanly after forwarding.
+- **Backwards-Compatible JSON Endpoint (`POST /api/v1/documents/extract`):** Preserved for inline text extraction up to 50,000 characters.
+
+### Known Limitations
+
+- **Educational Synthetic Prototype Only:** Project 2's P5-to-P2 feature mapping is a documented synthetic educational transform, not validated credit underwriting or loan approval.
+- **Multilingual Voice Scope & Text-Only UI:** Project 3 executes only English (`en`), Hindi (`hi`), and Marathi (`mr`), explicitly rejecting `ta`/`te` (`422 UNSUPPORTED_LANGUAGE`). Browser microphone recording and audio playback are excluded.
+- **Deterministic Routing:** The FinAI Assistant routes explicitly selected operations and structured parameters rather than open-ended natural-language intent classification.
+- **Project 4 Seeded Cases & Sync Scope:** Project 4 operates deterministically (`P4_ENABLE_LLM=0`) against seeded `CASE-001`..`CASE-028` records and does not synchronize P5 human-review approvals back into P4's SQLite database.
+- **Single-Worker Lifecycle Manager:** In-memory child `Popen` tracking requires `--workers 1`; forceful process termination (e.g., Windows `TerminateProcess` / Task Manager End Task) bypasses FastAPI `lifespan` cleanup, so always use **`Ctrl+C`**.
+- **Prototype Auth Scope:** Does not include login rate limiting or a stateful JWT revocation blocklist prior to token expiry (documented local-prototype scope).

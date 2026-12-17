@@ -145,9 +145,55 @@ class DocumentAIAdapter:
         request_id: str,
     ) -> tuple[DocumentExtractData, float]:
         """Forward a synthetic document extraction request and validate the response."""
+        return await self._send_extract_payload(
+            outbound_body=request_payload.model_dump(mode="json"),
+            document_id=request_payload.document_id,
+            request_id=request_id,
+        )
+
+    async def extract_uploaded(
+        self,
+        *,
+        document_id: str,
+        document_type: str,
+        filename: str,
+        content_type: str,
+        content_payload: str,
+        request_id: str,
+    ) -> tuple[DocumentExtractData, float]:
+        """Forward a validated multipart-uploaded document with OCR-safe read timeout."""
+        upload_timeout = httpx.Timeout(
+            connect=self._settings.document_ai_connect_timeout_seconds,
+            read=max(self._settings.document_ai_read_timeout_seconds, 20.0),
+            write=max(self._settings.document_ai_read_timeout_seconds, 10.0),
+            pool=self._settings.document_ai_connect_timeout_seconds,
+        )
+        outbound_body = {
+            "document_id": document_id,
+            "document_type": document_type,
+            "filename": filename,
+            "content_type": content_type,
+            "content": content_payload,
+            "metadata": {"source": "multipart_upload"},
+        }
+        return await self._send_extract_payload(
+            outbound_body=outbound_body,
+            document_id=document_id,
+            request_id=request_id,
+            timeout_override=upload_timeout,
+        )
+
+    async def _send_extract_payload(
+        self,
+        *,
+        outbound_body: dict[str, object],
+        document_id: str,
+        request_id: str,
+        timeout_override: httpx.Timeout | None = None,
+    ) -> tuple[DocumentExtractData, float]:
         start = time.perf_counter()
         headers = {REQUEST_ID_HEADER: request_id}
-        outbound_body = request_payload.model_dump(mode="json")
+        active_timeout = timeout_override or self._timeout
 
         try:
             if self._http_client is not None:
@@ -155,10 +201,12 @@ class DocumentAIAdapter:
                     self._settings.document_ai_extract_path,
                     json=outbound_body,
                     headers=headers,
-                    timeout=self._timeout,
+                    timeout=active_timeout,
                 )
             else:
-                async with self._build_client() as client:
+                async with httpx.AsyncClient(
+                    base_url=self._base_url, timeout=active_timeout
+                ) as client:
                     response = await client.post(
                         self._settings.document_ai_extract_path,
                         json=outbound_body,
@@ -168,7 +216,7 @@ class DocumentAIAdapter:
             duration_ms = round((time.perf_counter() - start) * 1000.0, 2)
             self._log_adapter_call(
                 request_id=request_id,
-                document_id=request_payload.document_id,
+                document_id=document_id,
                 status="error",
                 duration_ms=duration_ms,
                 error_code="SERVICE_TIMEOUT",
@@ -184,7 +232,7 @@ class DocumentAIAdapter:
             duration_ms = round((time.perf_counter() - start) * 1000.0, 2)
             self._log_adapter_call(
                 request_id=request_id,
-                document_id=request_payload.document_id,
+                document_id=document_id,
                 status="error",
                 duration_ms=duration_ms,
                 error_code="SERVICE_UNAVAILABLE",
@@ -202,7 +250,7 @@ class DocumentAIAdapter:
         if response.status_code >= 500:
             self._log_adapter_call(
                 request_id=request_id,
-                document_id=request_payload.document_id,
+                document_id=document_id,
                 status="error",
                 duration_ms=duration_ms,
                 error_code="SERVICE_UNAVAILABLE",
@@ -218,7 +266,7 @@ class DocumentAIAdapter:
         if 400 <= response.status_code < 500:
             self._log_adapter_call(
                 request_id=request_id,
-                document_id=request_payload.document_id,
+                document_id=document_id,
                 status="error",
                 duration_ms=duration_ms,
                 error_code="DOWNSTREAM_REJECTED",
@@ -237,7 +285,7 @@ class DocumentAIAdapter:
         except (ValueError, ValidationError) as exc:
             self._log_adapter_call(
                 request_id=request_id,
-                document_id=request_payload.document_id,
+                document_id=document_id,
                 status="error",
                 duration_ms=duration_ms,
                 error_code="INVALID_DOWNSTREAM_RESPONSE",
@@ -253,7 +301,7 @@ class DocumentAIAdapter:
         if self._mode == "real" and validated.mode == "mock":
             self._log_adapter_call(
                 request_id=request_id,
-                document_id=request_payload.document_id,
+                document_id=document_id,
                 status="error",
                 duration_ms=duration_ms,
                 error_code="MODE_MISMATCH",
@@ -268,7 +316,7 @@ class DocumentAIAdapter:
 
         self._log_adapter_call(
             request_id=request_id,
-            document_id=request_payload.document_id,
+            document_id=document_id,
             status="success",
             duration_ms=duration_ms,
             error_code=None,

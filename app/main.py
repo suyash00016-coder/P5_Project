@@ -25,6 +25,7 @@ from app.observability import (
     resolve_request_id,
 )
 from app.schemas.common import APIResponse, ErrorDetail
+from app.services.document_upload import DocumentUploadError
 from app.services.lifecycle import LifecycleError, ServiceLifecycleManager
 from app.services.orchestrator import WorkflowOrchestrationError
 from app.services.registry import ServiceDisabledError, ServiceRegistryError
@@ -299,6 +300,27 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             data=None,
             errors=[ErrorDetail(code=exc.code, message=exc.message)],
             metadata=metadata,
+        )
+        return JSONResponse(
+            status_code=exc.http_status,
+            content=body.model_dump(mode="json"),
+            headers={REQUEST_ID_HEADER: request_id},
+        )
+
+    @application.exception_handler(DocumentUploadError)
+    async def handle_document_upload_error(
+        request: Request,
+        exc: DocumentUploadError,
+    ) -> JSONResponse:
+        request_id = _extract_request_id(request)
+        body = APIResponse[None](
+            request_id=request_id,
+            service="document-intelligence",
+            api_version=settings.api_version,
+            status="error",
+            data=None,
+            errors=[ErrorDetail(code=exc.code, message=exc.message, field=exc.field)],
+            metadata={"retryable": False},
         )
         return JSONResponse(
             status_code=exc.http_status,

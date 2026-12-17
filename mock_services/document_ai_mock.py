@@ -16,7 +16,7 @@ class MockExtractRequest(BaseModel):
     document_type: str = Field(..., min_length=1, max_length=64)
     filename: str = Field(..., min_length=1, max_length=128)
     content_type: str = Field(default="text/plain")
-    content: str = Field(..., min_length=1, max_length=50_000)
+    content: str = Field(..., min_length=1, max_length=10_000_000)
     metadata: dict[str, str] = Field(default_factory=dict)
 
 
@@ -38,13 +38,14 @@ class MockExtractResponse(BaseModel):
 def _extract_synthetic_fields(document_type: str, content: str) -> dict[str, Any]:
     """Produce deterministic synthetic fields without storing or logging raw content."""
     parsed_kv: dict[str, str] = {}
-    for line in content.splitlines():
-        if ":" in line:
-            key, value = line.split(":", 1)
-            cleaned_key = key.strip().lower().replace(" ", "_")
-            cleaned_val = value.strip()
-            if cleaned_key and cleaned_val:
-                parsed_kv[cleaned_key] = cleaned_val
+    if not content.startswith("base64:"):
+        for line in content.splitlines():
+            if ":" in line:
+                key, value = line.split(":", 1)
+                cleaned_key = key.strip().lower().replace(" ", "_")
+                cleaned_val = value.strip()
+                if cleaned_key and cleaned_val:
+                    parsed_kv[cleaned_key] = cleaned_val
 
     defaults_by_type: dict[str, dict[str, Any]] = {
         "synthetic_statement": {

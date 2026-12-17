@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     lifecycle_auto_start: bool = Field(default=True)
     lifecycle_workers: int = Field(default=1, ge=1)
 
+    # Phase 8 document upload limit (bytes; default 5 MiB)
+    document_upload_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
+
     # Project 1: Document Intelligence service settings
     document_ai_base_url: str = Field(default="http://127.0.0.1:8001")
     document_ai_mode: Literal["mock", "real"] = Field(default="mock")
